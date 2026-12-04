@@ -3,4 +3,5 @@
 - [x] Fix the Hostinger build script to copy the generated SPA shell as index.html.
 - [x] Ensure homepage rendering is safe for server prerendering and validate Hostinger build output.
 - [x] Explain that Meta Pixel tracking on health-product pages cannot be installed under the platform's health-data restrictions.
+- [ ] Block out-of-stock products in product lists and validate available stock atomically before creating orders.
 - [ ] Redeploy the updated code through Hostinger after the GitHub changes are synced; this requires the project owner's Hostinger action.
