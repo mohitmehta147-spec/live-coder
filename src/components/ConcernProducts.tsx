@@ -12,7 +12,7 @@ import { fetchCategories, concernCategories, type Category } from "@/hooks/use-c
 type Product = {
   id: string; name: string; name_hi: string | null; slug: string;
   price: number; mrp: number; rating: number | null; reviews_count: number | null;
-  image_url: string | null; badge: string | null; category_id: string | null;
+  image_url: string | null; badge: string | null; category_id: string | null; stock: number | null;
   short_description?: string | null;
 };
 
@@ -28,7 +28,7 @@ const ConcernProducts = () => {
     const loadData = async () => {
       const [cats, { data: productsData }] = await Promise.all([
         fetchCategories(true),
-        supabase.from("products").select("id,name,name_hi,slug,price,mrp,rating,reviews_count,image_url,badge,category_id,category_ids,variations,short_description").eq("is_active", true).order("sort_order"),
+        supabase.from("products").select("id,name,name_hi,slug,price,mrp,rating,reviews_count,image_url,badge,category_id,category_ids,stock,variations,short_description").eq("is_active", true).order("sort_order"),
       ]);
       setCategories(cats);
       if (productsData) setProducts(withPackPrices(productsData) as Product[]);
@@ -110,6 +110,7 @@ const ConcernProducts = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
           {currentProducts.map((p) => {
             const discount = p['mrp'] > 0 ? Math.round(((p['mrp'] - p['price']) / p['mrp']) * 100) : 0;
+            const outOfStock = p.stock !== null && Number(p.stock) <= 0;
             const name = lang === "hi" && p.name_hi ? p.name_hi : p.name;
             return (
               <div key={p.id} className="bg-card rounded-2xl border border-border overflow-hidden hover:shadow-xl transition-all group">
@@ -152,9 +153,9 @@ const ConcernProducts = () => {
                   </div>
                   <div className="mb-3"><ProductCountdown compact product={p} /></div>
                   <div className="flex gap-1.5 md:gap-2">
-                    <button onClick={() => addToCart({ id: p.id, name: p.name, name_hi: p.name_hi, price: p['price'], mrp: p['mrp'], image_url: p.image_url, slug: p.slug })}
-                      className="flex-1 flex items-center justify-center gap-1 bg-primary text-primary-foreground py-2 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-semibold hover:opacity-90 transition">
-                      <ShoppingCart className="h-3 w-3 md:h-3.5 md:w-3.5 hidden md:block shrink-0" /> {t("Add to Cart", "कार्ट में डालें")}
+                    <button disabled={outOfStock} onClick={() => addToCart({ id: p.id, name: p.name, name_hi: p.name_hi, price: p['price'], mrp: p['mrp'], image_url: p.image_url, slug: p.slug, stock: p.stock })}
+                      className="flex-1 flex items-center justify-center gap-1 bg-primary text-primary-foreground py-2 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-semibold hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                      <ShoppingCart className="h-3 w-3 md:h-3.5 md:w-3.5 hidden md:block shrink-0" /> {outOfStock ? t("Out of Stock", "स्टॉक खत्म") : t("Add to Cart", "कार्ट में डालें")}
                     </button>
                     <Link to="/product/$slug" params={{ slug: p.slug }}
                       className="flex-1 text-center bg-cta hover:bg-cta/90 text-cta-foreground py-2 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-semibold hover:opacity-90 transition">

@@ -15,7 +15,7 @@ import { withPackPrices, inCategory } from "@/lib/pricing";
 type Product = {
   id: string; name: string; name_hi: string | null; slug: string; price: number; mrp: number;
   rating: number | null; reviews_count: number | null; image_url: string | null; badge: string | null;
-  category_id: string | null;
+  category_id: string | null; stock: number | null;
 };
 
 type Category = { id: string; name: string; name_hi: string | null; slug: string; parent_id: string | null };
@@ -35,7 +35,7 @@ const ProductsPage = () => {
     (async () => {
       const [{ data: prods }, { data: cats }] = await Promise.all([
         supabase.from("products")
-          .select("id,name,name_hi,slug,price,mrp,rating,reviews_count,image_url,badge,category_id,category_ids,variations")
+          .select("id,name,name_hi,slug,price,mrp,rating,reviews_count,image_url,badge,category_id,category_ids,stock,variations")
           .eq("is_active", true).order("sort_order"),
         supabase.from("categories").select("id,name,name_hi,slug,parent_id").eq("is_active", true),
       ]);
@@ -82,6 +82,7 @@ const ProductsPage = () => {
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
             {filteredProducts.map((p) => {
               const discount = p['mrp'] > 0 ? Math.round(((p['mrp'] - p['price']) / p['mrp']) * 100) : 0;
+              const outOfStock = p.stock !== null && Number(p.stock) <= 0;
               const name = lang === "hi" && p.name_hi ? p.name_hi : p.name;
               return (
                 <div key={p.id} className="product-card group">
@@ -119,13 +120,13 @@ const ProductsPage = () => {
                     </div>
                     <div className="mb-3"><ProductCountdown compact product={p} /></div>
                     <div className="flex gap-1.5 md:gap-2">
-                      <button onClick={() => addToCart({ id: p.id, name: p.name, name_hi: p.name_hi, price: p['price'], mrp: p['mrp'], image_url: p.image_url, slug: p.slug })}
-                        className="flex-1 flex items-center justify-center gap-1 bg-primary text-primary-foreground py-2 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-semibold hover:opacity-90 hover:shadow-md transition-all">
-                        <ShoppingCart className="h-3 w-3 md:h-3.5 md:w-3.5 hidden md:block shrink-0" /> {t("Add to Cart", "कार्ट में डालें")}
+                      <button disabled={outOfStock} onClick={() => addToCart({ id: p.id, name: p.name, name_hi: p.name_hi, price: p['price'], mrp: p['mrp'], image_url: p.image_url, slug: p.slug, stock: p.stock })}
+                        className="flex-1 flex items-center justify-center gap-1 bg-primary text-primary-foreground py-2 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-semibold hover:opacity-90 hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                        <ShoppingCart className="h-3 w-3 md:h-3.5 md:w-3.5 hidden md:block shrink-0" /> {outOfStock ? t("Out of Stock", "स्टॉक खत्म") : t("Add to Cart", "कार्ट में डालें")}
                       </button>
-                      <button onClick={() => { addToCart({ id: p.id, name: p.name, name_hi: p.name_hi, price: p['price'], mrp: p['mrp'], image_url: p.image_url, slug: p.slug }); navigate({ to: "/checkout" }); }}
-                        className="flex-1 text-center bg-cta hover:bg-cta/90 text-cta-foreground py-2 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-semibold hover:opacity-90 hover:shadow-md transition-all">
-                        {t("Buy Now", "अभी खरीदें")}
+                      <button disabled={outOfStock} onClick={() => { addToCart({ id: p.id, name: p.name, name_hi: p.name_hi, price: p['price'], mrp: p['mrp'], image_url: p.image_url, slug: p.slug, stock: p.stock }); navigate({ to: "/checkout" }); }}
+                        className="flex-1 text-center bg-cta hover:bg-cta/90 text-cta-foreground py-2 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-semibold hover:opacity-90 hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                        {outOfStock ? t("Out of Stock", "स्टॉक खत्म") : t("Buy Now", "अभी खरीदें")}
                       </button>
                     </div>
                   </div>

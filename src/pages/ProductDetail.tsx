@@ -215,7 +215,7 @@ const ProductDetail = () => {
 
   const handleAddToCart = () => {
     if (outOfStock) return;
-    addToCart({ id: product.id, name: product.name, name_hi: product.name_hi, price: effectivePrice, mrp: baseMrp, image_url: product.image_url, slug: product.slug }, quantity);
+    addToCart({ id: product.id, name: product.name, name_hi: product.name_hi, price: effectivePrice, mrp: baseMrp, image_url: product.image_url, slug: product.slug, stock: product.stock }, quantity);
   };
 
   const handleBuyNow = () => {
@@ -606,7 +606,7 @@ const ProductDetail = () => {
               <div className="inline-flex items-center border-2 border-border rounded-xl overflow-hidden">
                 <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="px-4 py-2.5 hover:bg-muted transition"><Minus className="h-4 w-4" /></button>
                 <span className="px-5 py-2.5 font-bold text-lg border-x border-border">{quantity}</span>
-                <button onClick={() => setQuantity(quantity + 1)} className="px-4 py-2.5 hover:bg-muted transition"><Plus className="h-4 w-4" /></button>
+                <button disabled={outOfStock || (product.stock !== null && quantity >= Number(product.stock))} onClick={() => setQuantity(current => product.stock === null ? current + 1 : Math.min(current + 1, Number(product.stock)))} className="px-4 py-2.5 hover:bg-muted transition disabled:opacity-50 disabled:cursor-not-allowed"><Plus className="h-4 w-4" /></button>
               </div>
             </div>
 

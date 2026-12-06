@@ -9,6 +9,7 @@ export type CartItem = {
   image_url: string | null;
   slug: string;
   quantity: number;
+  stock?: number | null;
 };
 
 type CartContextType = {
@@ -58,12 +59,18 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [cartLoaded, items]);
 
   const addToCart = (item: Omit<CartItem, "quantity">, qty = 1) => {
+    const stock = item.stock == null ? null : Number(item.stock);
+    if (stock !== null && Number.isFinite(stock) && stock <= 0) return;
     setItems((prev) => {
       const existing = prev.find((i) => i.id === item.id);
+      const requestedQuantity = existing ? existing.quantity + qty : qty;
+      const quantity = stock !== null && Number.isFinite(stock)
+        ? Math.min(requestedQuantity, stock)
+        : requestedQuantity;
       if (existing) {
-        return prev.map((i) => i.id === item.id ? { ...i, quantity: i.quantity + qty } : i);
+        return prev.map((i) => i.id === item.id ? { ...i, ...item, quantity } : i);
       }
-      return [...prev, { ...item, quantity: qty }];
+      return [...prev, { ...item, quantity }];
     });
     setIsOpen(true);
   };
@@ -72,7 +79,15 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const updateQuantity = (id: string, qty: number) => {
     if (qty <= 0) return removeFromCart(id);
-    setItems((prev) => prev.map((i) => i.id === id ? { ...i, quantity: qty } : i));
+    setItems((prev) => prev.map((i) => {
+      if (i.id !== id) return i;
+      const stock = i.stock == null ? null : Number(i.stock);
+      if (stock !== null && Number.isFinite(stock)) {
+        if (stock <= 0) return i;
+        return { ...i, quantity: Math.min(qty, stock) };
+      }
+      return { ...i, quantity: qty };
+    }));
   };
 
   const clearCart = () => setItems([]);

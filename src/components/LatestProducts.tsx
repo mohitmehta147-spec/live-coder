@@ -11,7 +11,7 @@ import { withPackPrices } from "@/lib/pricing";
 type Product = {
   id: string; name: string; name_hi: string | null; slug: string;
   price: number; mrp: number; rating: number | null; reviews_count: number | null;
-  image_url: string | null; badge: string | null;
+  image_url: string | null; badge: string | null; stock: number | null;
 };
 
 const LatestProducts = () => {
@@ -22,7 +22,7 @@ const LatestProducts = () => {
 
   useEffect(() => {
     supabase.from("products")
-      .select("id,name,name_hi,slug,price,mrp,rating,reviews_count,image_url,badge,variations")
+      .select("id,name,name_hi,slug,price,mrp,rating,reviews_count,image_url,badge,stock,variations")
       .eq("is_active", true)
       .order("created_at", { ascending: false })
       .limit(8)
@@ -48,6 +48,7 @@ const LatestProducts = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
           {products.map((p) => {
             const discount = p['mrp'] > 0 ? Math.round(((p['mrp'] - p['price']) / p['mrp']) * 100) : 0;
+            const outOfStock = p.stock !== null && Number(p.stock) <= 0;
             const name = lang === "hi" && p.name_hi ? p.name_hi : p.name;
             return (
               <div key={p.id} className="product-card group">
@@ -84,9 +85,9 @@ const LatestProducts = () => {
                     {p['mrp'] > p['price'] && <span className="text-sm text-muted-foreground line-through">₹{p['mrp']}</span>}
                   </div>
                   <div className="mb-3"><ProductCountdown compact product={p} /></div>
-                  <button onClick={() => addToCart({ id: p.id, name: p.name, name_hi: p.name_hi, price: p['price'], mrp: p['mrp'], image_url: p.image_url, slug: p.slug })}
-                    className="w-full flex items-center justify-center gap-1.5 bg-primary text-primary-foreground py-2.5 rounded-xl text-xs md:text-sm font-semibold hover:opacity-90 hover:shadow-md transition-all">
-                    <ShoppingCart className="h-3.5 w-3.5" /> {t("Add to Cart", "कार्ट में डालें")}
+                  <button disabled={outOfStock} onClick={() => addToCart({ id: p.id, name: p.name, name_hi: p.name_hi, price: p['price'], mrp: p['mrp'], image_url: p.image_url, slug: p.slug, stock: p.stock })}
+                    className="w-full flex items-center justify-center gap-1.5 bg-primary text-primary-foreground py-2.5 rounded-xl text-xs md:text-sm font-semibold hover:opacity-90 hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                    <ShoppingCart className="h-3.5 w-3.5" /> {outOfStock ? t("Out of Stock", "स्टॉक खत्म") : t("Add to Cart", "कार्ट में डालें")}
                   </button>
                 </div>
               </div>

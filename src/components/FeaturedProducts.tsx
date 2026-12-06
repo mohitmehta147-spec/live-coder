@@ -11,7 +11,7 @@ import { withPackPrices } from "@/lib/pricing";
 type Product = {
   id: string; name: string; name_hi: string | null; slug: string;
   price: number; mrp: number; rating: number | null; reviews_count: number | null;
-  image_url: string | null; badge: string | null;
+  image_url: string | null; badge: string | null; stock: number | null;
 };
 
 const FeaturedProducts = () => {
@@ -23,7 +23,7 @@ const FeaturedProducts = () => {
 
   useEffect(() => {
     supabase.from("products")
-      .select("id,name,name_hi,slug,price,mrp,rating,reviews_count,image_url,badge,variations")
+      .select("id,name,name_hi,slug,price,mrp,rating,reviews_count,image_url,badge,stock,variations")
       .eq("is_active", true)
       .in("badge", ["Bestseller", "Popular", "Featured"])
       .order("sort_order")
@@ -32,7 +32,7 @@ const FeaturedProducts = () => {
         if (data && data.length > 0) setProducts(withPackPrices(data) as Product[]);
         else {
           supabase.from("products")
-            .select("id,name,name_hi,slug,price,mrp,rating,reviews_count,image_url,badge,variations")
+            .select("id,name,name_hi,slug,price,mrp,rating,reviews_count,image_url,badge,stock,variations")
             .eq("is_active", true)
             .order("rating", { ascending: false })
             .limit(8)
@@ -60,6 +60,7 @@ const FeaturedProducts = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
           {products.map((p) => {
             const discount = p['mrp'] > 0 ? Math.round(((p['mrp'] - p['price']) / p['mrp']) * 100) : 0;
+            const outOfStock = p.stock !== null && Number(p.stock) <= 0;
             const name = lang === "hi" && p.name_hi ? p.name_hi : p.name;
             return (
               <div key={p.id} className="product-card group">
@@ -100,13 +101,13 @@ const FeaturedProducts = () => {
                   </div>
                   <div className="mb-2 md:mb-3"><ProductCountdown compact product={p} /></div>
                   <div className="flex gap-1.5 md:gap-2">
-                    <button onClick={() => addToCart({ id: p.id, name: p.name, name_hi: p.name_hi, price: p['price'], mrp: p['mrp'], image_url: p.image_url, slug: p.slug })}
-                      className="flex-1 flex items-center justify-center gap-1 bg-primary text-primary-foreground py-2 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-semibold hover:opacity-90 hover:shadow-md transition-all">
-                      <ShoppingCart className="h-3 w-3 md:h-3.5 md:w-3.5 hidden md:block shrink-0" /> {t("Add to Cart", "कार्ट में डालें")}
+                    <button disabled={outOfStock} onClick={() => addToCart({ id: p.id, name: p.name, name_hi: p.name_hi, price: p['price'], mrp: p['mrp'], image_url: p.image_url, slug: p.slug, stock: p.stock })}
+                      className="flex-1 flex items-center justify-center gap-1 bg-primary text-primary-foreground py-2 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-semibold hover:opacity-90 hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                      <ShoppingCart className="h-3 w-3 md:h-3.5 md:w-3.5 hidden md:block shrink-0" /> {outOfStock ? t("Out of Stock", "स्टॉक खत्म") : t("Add to Cart", "कार्ट में डालें")}
                     </button>
-                    <button onClick={() => { addToCart({ id: p.id, name: p.name, name_hi: p.name_hi, price: p['price'], mrp: p['mrp'], image_url: p.image_url, slug: p.slug }); navigate({ to: "/checkout" }); }}
-                      className="flex-1 text-center bg-cta hover:bg-cta/90 text-cta-foreground py-2 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-semibold hover:opacity-90 hover:shadow-md transition-all">
-                      {t("Buy Now", "अभी खरीदें")}
+                    <button disabled={outOfStock} onClick={() => { addToCart({ id: p.id, name: p.name, name_hi: p.name_hi, price: p['price'], mrp: p['mrp'], image_url: p.image_url, slug: p.slug, stock: p.stock }); navigate({ to: "/checkout" }); }}
+                      className="flex-1 text-center bg-cta hover:bg-cta/90 text-cta-foreground py-2 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-semibold hover:opacity-90 hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                      {outOfStock ? t("Out of Stock", "स्टॉक खत्म") : t("Buy Now", "अभी खरीदें")}
                     </button>
                   </div>
                 </div>

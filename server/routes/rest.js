@@ -12,6 +12,7 @@ import { Router } from "express";
 import { pool, q, tableColumns, decodeRows, decodeRow } from "../db.js";
 import { optionalAuth } from "../middleware/auth.js";
 import { v4 as uuid } from "uuid";
+import { reserveOrderStock } from "../lib/order-stock.js";
 
 const r = Router();
 r.use(optionalAuth);
@@ -372,16 +373,32 @@ r.post("/:table", async (req, res, next) => {
 
     const conn = await pool.getConnection();
     try {
+      await conn.beginTransaction();
+      if (table === "orders") {
+        for (const order of body) {
+          if (order && Object.prototype.hasOwnProperty.call(order, "items")) {
+            await reserveOrderStock(conn, order.items, { allowCustomItems: admin });
+          }
+        }
+      }
       await conn.execute(sql, flat);
-      if (!wantsRepresentation(req)) return res.json(rows.length === 1 ? decodeRow(rows[0]) : decodeRows(rows));
-      // Return-representation: fetch by ids we generated
-      const ids = rows.map(r => r.id).filter(Boolean);
-      if (!ids.length) return res.json(decodeRows(rows));
-      const [raw] = await conn.execute(
-        `SELECT * FROM \`${table}\` WHERE id IN (${ids.map(() => "?").join(",")})`, ids
-      );
-      const out = decodeRows(raw);
-      res.json(rows.length === 1 ? out[0] : out);
+      let responseRows = rows.length === 1 ? decodeRow(rows[0]) : decodeRows(rows);
+      if (wantsRepresentation(req)) {
+        // Return-representation: fetch by ids we generated
+        const ids = rows.map(r => r.id).filter(Boolean);
+        if (ids.length) {
+          const [raw] = await conn.execute(
+            `SELECT * FROM \`${table}\` WHERE id IN (${ids.map(() => "?").join(",")})`, ids
+          );
+          const out = decodeRows(raw);
+          responseRows = rows.length === 1 ? out[0] : out;
+        }
+      }
+      await conn.commit();
+      res.json(responseRows);
+    } catch (e) {
+      await conn.rollback();
+      throw e;
     } finally { conn.release(); }
   } catch (e) { next(e); }
 });

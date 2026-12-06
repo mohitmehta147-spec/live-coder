@@ -76,6 +76,11 @@ const CartSidebar = () => {
                     <span className="font-bold text-primary">₹{item['price']}</span>
                     {item['mrp'] > item['price'] && <span className="text-xs text-muted-foreground line-through">₹{item['mrp']}</span>}
                   </div>
+                  {item.stock != null && (Number(item.stock) <= 0 || item.quantity > Number(item.stock)) && (
+                    <p className="text-xs text-destructive mt-1">
+                      {Number(item.stock) <= 0 ? t("Out of stock", "स्टॉक खत्म") : t(`Only ${item.stock} available`, `केवल ${item.stock} उपलब्ध`)}
+                    </p>
+                  )}
                   <div className="flex items-center justify-between mt-2">
                     <div className="flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 overflow-hidden shadow-sm">
                       <button
@@ -86,7 +91,7 @@ const CartSidebar = () => {
                         {item.quantity <= 1 ? <Trash2 className="h-3.5 w-3.5" /> : <Minus className="h-3.5 w-3.5" />}
                       </button>
                       <span className="px-2 min-w-[28px] text-center text-sm font-bold text-foreground">{item.quantity}</span>
-                      <button onClick={() => updateQuantity(item.id, item.quantity + 1)} aria-label="Increase" className="p-2 text-primary hover:bg-primary/10 transition active:scale-90"><Plus className="h-3.5 w-3.5" /></button>
+                      <button disabled={item.stock != null && item.quantity >= Number(item.stock)} onClick={() => updateQuantity(item.id, item.quantity + 1)} aria-label="Increase" className="p-2 text-primary hover:bg-primary/10 transition active:scale-90 disabled:opacity-50 disabled:cursor-not-allowed"><Plus className="h-3.5 w-3.5" /></button>
                     </div>
                     <span className="text-sm font-bold text-primary">₹{(item['price'] * item.quantity).toLocaleString()}</span>
                   </div>

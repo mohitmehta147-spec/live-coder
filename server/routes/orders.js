@@ -3,6 +3,7 @@ import { v4 as uuid } from "uuid";
 import { q, pool } from "../db.js";
 import { requireAuth, requireAdmin, optionalAuth } from "../middleware/auth.js";
 import { sendOrderEmails, sendOrderStatusEmail } from "../lib/mailer.js";
+import { reserveOrderStock } from "../lib/order-stock.js";
 const r = Router();
 
 async function nextOrderNumber() {
@@ -19,9 +20,10 @@ r.post("/", optionalAuth, async (req, res, next) => {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
+    const b = req.body;
+    const items = await reserveOrderStock(conn, b.items);
     const id = uuid();
     const order_number = await nextOrderNumber();
-    const b = req.body;
     await conn.execute(
       `INSERT INTO orders
        (id, order_number, user_id, customer_name, customer_phone, customer_email,
@@ -36,21 +38,15 @@ r.post("/", optionalAuth, async (req, res, next) => {
         Number(b.total || 0), Number(b.subtotal || b.total || 0), Number(b.discount || 0), Number(b.shipping || 0),
         b.status || "pending", b.payment_status || "pending", b.payment_method || "cod",
         typeof b.shipping_address === "string" ? b.shipping_address : JSON.stringify(b.shipping_address || {}),
-        JSON.stringify(b.items || []), b.notes ?? null,
+        JSON.stringify(items), b.notes ?? null,
       ]
     );
-    for (const it of (b.items || [])) {
+    for (const it of items) {
       await conn.execute(
         `INSERT INTO order_items (id, order_id, product_id, product_name, price, quantity)
          VALUES (?,?,?,?,?,?)`,
-        [uuid(), id, it.product_id || it.id, it.name || it.product_name, it.price, it.quantity]
+        [uuid(), id, it.product_id || it.id, it.name || it.product_name, it.price, it.quantity ?? it.qty]
       );
-      if (it.product_id || it.id) {
-        await conn.execute(
-          "UPDATE products SET stock = GREATEST(0, IFNULL(stock,0) - ?) WHERE id=?",
-          [it.quantity, it.product_id || it.id]
-        );
-      }
     }
     await conn.commit();
     // Confirmation to customer + notification to admin (best effort)
