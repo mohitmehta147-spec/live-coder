@@ -11,3 +11,4 @@
 
 - Keep the Meta Pixel ID in the existing site-settings store with a dedicated admin tab, separate from tag activation, because health-related page data requires eligibility and consent review first.
 - Route every order-creation path through the shared transaction-safe stock reservation helper so parallel checkout entry points cannot oversell inventory.
+- Keep Hostinger prerender diagnostics as a guarded build script that exposes swallowed page errors, because the plugin's task queue otherwise hides the cause.
